@@ -52,7 +52,7 @@ load-bearing coupling — ADR 0001 records that the emitter and the MAC are one 
 emitting could move the digest. Same rule in the other direction for `file-sops-api`:
 an argument is its own, but what that argument makes the document look like is not.
 
-The agents carry their knowledge via `briefing.skills` (see `.claude/agents/`); the main
+The agents carry their knowledge via `skills:` (see `.claude/agents/`); the main
 agent delegates rather than loading them. Skill sources live under `.claude/skills/` —
 `file-sops-core`, `file-sops-hazards` and `perl-file-sops` are project-owned; the
 `getty-perl-*`, `perl-release-dist-ini` and `kanban-issues-karr-*` ones are installed by
