@@ -1,0 +1,87 @@
+---
+claimed_at: 2026-12-04T10:43:37Z
+claimed_by: ct-1204
+class: standard
+completed: 2026-12-04T10:43:37Z
+created: 2026-12-04T09:02:20Z
+id: 218
+priority: high
+started: 2026-12-04T10:43:37Z
+status: done
+tags:
+- cpantesters
+- tests
+title: '0.005 CPAN Testers: the FAIL reports of File-SOPS 0.005'
+updated: 2026-12-04T10:43:37Z
+---
+
+File-SOPS 0.005 on CPAN Testers (2026-12-04): 53 FAIL, 62 PASS. The causes below are grouped by the first failing file and its first message; they are leads, not findings.
+
+Groups (count, first failing file :: first message; perl/OS):
+ 32x t/32-boolean-sentinel.t :: Unknown warnings category 'experimental::builtin' at t/32-boolean-sentinel.t line 83.
+     5.22.4/linux(2), 5.24.2/linux(2), 5.24.3/linux(2), 5.24.4/linux(4), 5.26.0/linux(2), 5.26.1/linux(2), 5.26.2/linux(2), 5.26.3/freebsd, 5.26.3/linux(3), 5.28.0/linux, 5.28.3/linux, 5.28.3/openbsd, 5.30.3/linux, 5.32.1/linux(5), 5.34.0/linux, 5.34.1/linux, 5.34.3/linux
+ 11x t/01-encrypted.t :: at t/01-encrypted.t line 71.
+     5.30.3/freebsd, 5.30.3/linux(2), 5.32.1/linux(2), 5.38.2/linux, 5.38.5/freebsd, 5.40.4/freebsd, 5.40.5/freebsd, 5.40.5/linux, 5.44.0/freebsd
+  4x t/23-json-backend.t :: Ambiguous use of -TAG_SIZE resolved as -&TAG_SIZE() at …/Crypt/Age/Primitives.pm line N.
+     5.18.4/linux(2), 5.20.2/freebsd, 5.20.3/linux
+  3x t/17-in-place-and-edit.t :: at t/17-in-place-and-edit.t line N.
+     5.42.0/MSWin32, 5.42.2/MSWin32, 5.42.3/MSWin32
+  2x t/55-weakly-decoded-metadata-fields.t :: Can't locate Test/Fatal.pm in @INC (you may need to install the Test::Fatal module) (@INC entries checked: … … … … … … … … … … … … … … … … … … … … … … … … … … … … … … … …
+     5.42.3/freebsd(2)
+  1x t/32-boolean-sentinel.t :: at t/32-boolean-sentinel.t line N.
+     5.36.0/linux
+
+Coordinator's reading: t/32-boolean-sentinel.t: 'experimental::builtin' unknown on 5.22-5.34 (main requires 5.022 since k216, which does not cover these). t/01-encrypted.t line 71 (11x). Windows t/17 (k214?). Test::Fatal missing on FreeBSD 5.42.3 (declared as a test requirement?). TAG_SIZE comes from Crypt::Age.
+
+Commits on main since 0.005 that touch a failing test file (may already cover a cause; confirm against the reports):
+t/39-yaml-overflow-literal-becomes-a-string.t
+  72ce7f2 Hold float semantics to IEEE-754 doubles on any NV size (k204)
+t/32-boolean-sentinel.t
+  0a58299 Require perl 5.022 (k216)
+t/46-non-finite-token-is-written.t
+  d8fff21 Treat a printed number as a plain number when writing (k216)
+t/62-rule-regexes-are-matched-in-re2s-dialect.t
+  045b34c Match a brace that is not an RE2 repetition as a literal (k216)
+t/36-json-wide-integer-becomes-float.t
+  8ad4846 Let t/36 accept the NV spelling of a perl wider than double (k215)
+  72ce7f2 Hold float semantics to IEEE-754 doubles on any NV size (k204)
+t/01-encrypted.t
+  72ce7f2 Hold float semantics to IEEE-754 doubles on any NV size (k204)
+t/06-wire-format-regressions.t
+  72ce7f2 Hold float semantics to IEEE-754 doubles on any NV size (k204)
+t/18-decrypt-determinism.t
+  72ce7f2 Hold float semantics to IEEE-754 doubles on any NV size (k204)
+t/23-json-backend.t
+  fd9758a Make the suite portable to MSWin32 and document modes there (k214)
+t/24-float-precision.t
+  72ce7f2 Hold float semantics to IEEE-754 doubles on any NV size (k204)
+t/17-in-place-and-edit.t
+  fd9758a Make the suite portable to MSWin32 and document modes there (k214)
+t/19-atomic-writes.t
+  fd9758a Make the suite portable to MSWin32 and document modes there (k214)
+  aa3c07c Skip the read-only refusals where 0444 is not enforced, find t/lib from the rewritten author test
+t/20-plaintext-emitter.t
+  fd9758a Make the suite portable to MSWin32 and document modes there (k214)
+t/22-creation-rules.t
+  fd9758a Make the suite portable to MSWin32 and document modes there (k214)
+  235b2d0 Add HashiCorp Vault Transit backend (k39)
+
+Done: every cause either fixed here (test red before, green after) or shown to be fixed on main already (name the commit) or a genuine platform limit (skip with reason, only there). Full suite green.
+
+2026-12-04 09:18 WIP ct-1204: all 53 reports read by failing file (not only the first). Mapping so far: (1) 5.22-5.34 t/32 experimental::builtin + t/39 DBL_MAX + t/46/52/54 non-finite POK + t/62 {,3}: k216/k217 on main (0a58299 d8fff21 045b34c 4213b20 daea0a1 6921303); full suite on perl:5.22 container pending. (2) -ld/quadmath t/01 06 18 28 33 36 37 39 42 49 54: k204 72ce7f2 (suite green on 5.40.1 -Duselongdouble per k204) + k215 8ad4846 (t/36 quadmath); k216/k217 lib changes reviewed for nvsize>8: _has_public_pv only relaxes, _exact_double only fires on NV=Inf, no regression seen; not runnable here. (3) 5.18/5.20 t/23 (no Perl_strtod, Cpanel decodes 0.3 inexactly) + t/24 signbit + Crypt::Age TAG_SIZE warning (only <5.22): floor 5.022 (0a58299). (4) 5.36.0 t/32/t/33: report has YAML::XS 0.86 (writes 1 for core bool): 38ad4ed (YAML::XS 0.89). (5) FreeBSD 5.42.3 Test::Fatal: missing in 0.005 META (test requires only File::Slurper), declared by 1c54d47. (6) MSWin32: t/17 t/19 t/20 t/23 covered by k214 fd9758a; t/22 NOT fully: six assertions match qr/\Q$root\E/ against the config path the lib prints canonically (C:\...\case-17\.sops.yaml) while scratch() builds $root as "$dir/case-N" -> still red on main; fixing in the test.
+
+2026-12-04 09:33 WIP: main (fd24b75 + t/22 test fix) on perl:5.22.4 container, requires only, no sops binary: Files=96 Tests=1312 PASS (YAML::XS 0.91, YAML::PP 0.43, Cpanel 4.83, CryptX 0.091, Crypt::Age 0.005). Confirms the k216/k217 group on the floor perl. Also found: t/86 safe_subtest wraps plan skip_all in eval; on Test::More 1.001014 (perl 5.22 core) the skip throws Test::Builder::Exception, which is caught and printed as a spurious 'Failed test died: Test::Builder::Exception' diagnostic inside a subtest that still counts as skipped; the file passes. t/86 did not exist in 0.005, so not fixed here.
+
+2026-12-04 09:41 Commit 35ab9a4: t/22 Windows cause (6 FAIL on MSWin32, qr/\Q$root\E/ vs. the config path the lib prints natively). Test-only fix: scratch root built with File::Spec->catdir. Verified by File::Spec::Win32 simulation with the report's tempdir (old root: no match, new: match); Unix catdir identical. Full suite on perl 5.40 with sops 3.13.3: Files=96, Tests=1549, PASS.
+
+2026-12-04 09:45 WIP Windows t/19: in the 0.005 reports t/19 died in the RLIMIT harness (line 135, 'cannot run the child'), skipped on MSWin32 since fd9758a. With that skip the rest of the file runs there for the first time, and the subtest 'an output that is not a regular file is written through' cannot pass: it writes to '/dev/null', and perl v5.42.0 win32.c maps /dev/null to NUL in win32_open but not in win32_stat (so -e is false and the name reaches the temp-file path in /dev/); and with 'nul' instead, win32_stat_low gives a char device _S_IFCHR and no permission bits (only the std handles get _S_IWRITE), DOSISH Perl_cando in doio.c returns cBOOL(mode & st_mode), so -w 'nul' is false and _replace_file refused it with 'permission denied'. Decision: lib fix, not a skip — the read-only refusal (k46, measured on regular files) applies to regular files only (-f && !-w); a non-regular target goes to _write_through, whose open decides. Test: devnull from File::Spec; new subtest with a 0444 fifo (the POSIX shape of 'mode bits say no') asserts the error is the open's own 'Cannot open output file', red against the old lib. Changes entry + POD sentence in 'How a file is written'.
+
+2026-12-04 09:48 Checked: the t/28 'encrypt does not die on 0.3' FAIL (11 reports, all nvsize=16: -Duselongdouble on linux/freebsd 5.30-5.44, plus two __float128 5.30.3/5.32.1) belongs to the -ld/quadmath group, not to the 5.22-5.34 one. Code path on main: canonical_float_tree runs reject_scalar on the carrier's replacement (Encrypted.pm), and since 72ce7f2 (k204) _float_roundtrips refuses a token wider than a double when nvsize > 8, so 0.1+0.2 reaches the foreign-resolution guard as the double's shortest digits, which Go resolves to the same bytes. Before k204 the guard saw YAML::XS's long-double digits. Not runnable here; bin/smoke to confirm.
+
+2026-12-04 10:01 Commit b7d6272: Windows t/19 null device. lib: _replace_file refuses read-only for -f targets only, a non-regular target goes to _write_through's open; POD + Changes. t/19: File::Spec->devnull, new subtest 'a target that is not a regular file is not refused by its mode bits' (0444 fifo; skips on MSWin32, when 0444 is not enforced, or without mkfifo). Red against the old SOPS.pm: got 'Could not open in-place file for writing: …/out.fifo: permission denied' where the open's 'Cannot open output file' is expected; green after. Full suite perl 5.40 + sops 3.13.3: Files=96, Tests=1550, PASS.
+
+2026-12-04 10:03 Also found: t/19 'the file comes back with a new inode, so hard links keep the old content' compares (stat)[1] before/after. On MSWin32 perls whose stat comes from the MS CRT, st_ino is always 0 (CRT docs: no meaning on NTFS), so that isnt() would fail there; perl v5.42.0 win32_stat_low fills st_ino from nFileIndex, and every Windows report of 0.005 is 5.42.x, so it does not affect these reports. Not changed.
+
+2026-12-04 10:34 Branch ct-1204 (b7d6272) in containers, requires only, no sops binary: perl 5.28.3 Files=96 Tests=1313 PASS; perl 5.32.1 Files=96 Tests=1313 PASS (YAML::XS 0.91, YAML::PP 0.43, Cpanel 4.83, CryptX 0.091, Crypt::Age 0.005). Skips: 9 interop files for the missing sops binary, t/32 and t/33 for the missing boolean SV (<5.36, ADR 0016). main still fd24b75, no rebase needed.
+
+2026-12-04 10:34 Final status per cause. (1) 5.22-5.34, 32x t/32 + t/39/46/52/54/62: already fixed on main by k216/k217 (0a58299 d8fff21 045b34c 4213b20 daea0a1 52779b4 6921303); 5.36.0 t/32/33 by 38ad4ed (k213); PASS in perl 5.22.4/5.28.3/5.32.1 containers. (2) -Duselongdouble/quadmath, 11x t/01 l.71, t/28 0.3 etc.: on main by 72ce7f2 (k204) + 8ad4846 (k215), not runnable here -> bin/smoke. (3) 5.18/5.20 t/23 (4x): perl floor 0a58299, use 5.022 makes them NA. (4) FreeBSD Test::Fatal (2x): 1c54d47, in the built META. (5) MSWin32 (3x): t/17, t/20, t/23, t/19 harness by fd9758a (k214); t/22 config-path assertions fixed here 35ab9a4 (test only); t/19 null device fixed here b7d6272 (lib + test + Changes) -> Windows smoker. No platform skip added. Full suite perl 5.40 + sops 3.13.3: 96 files, 1550 tests, PASS.
