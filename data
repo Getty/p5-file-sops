@@ -1,0 +1,30 @@
+---
+claimed_at: 2026-12-04T13:32:48Z
+claimed_by: ct-1204b
+class: standard
+completed: 2026-12-04T13:32:48Z
+created: 2026-12-04T12:58:31Z
+id: 219
+priority: high
+started: 2026-12-04T13:32:48Z
+status: done
+tags:
+- test
+- windows
+- cpantesters
+title: t/17 reads the editor report with CRLF on Windows
+updated: 2026-12-04T13:32:48Z
+---
+
+Windows pre-release smoke (Strawberry perl 5.42, MSWin32-x64): t/17-in-place-and-edit.t fails 1/26, subtest 'edit gives the editor a 0600 file in a 0700 directory, and removes it':
+
+    Failed test 'the temporary file keeps the original basename, so the editor sees the extension'
+    at t/17-in-place-and-edit.t line 283.
+      '...\file-sops-edit-XXXX\secrets.yaml<CR>'
+      doesn't match '(?^:[/\\]secrets\.yaml$)'
+
+Cause: the fake editor writes its report with printf "...\n" through a text-mode handle, which on MSWin32 writes CRLF. The test reads it back with read_binary and split /\n/, so every field keeps a trailing \r, and $ does not match before \r. The code under test is fine: the path does end in secrets.yaml. The same \r rides along on the mode and dirname fields; the mode checks are skipped on MSWin32, and ok(!-e $path) / ok(!-d $dirname) now pass for the wrong reason (a name with \r never exists), so they prove nothing there.
+
+Done: the report is read so that a CRLF line end is not part of any field (e.g. split /\r?\n/, or binmode on the editor's handle), so all four fields are exact on MSWin32 and the existence checks test the real path again. Look for the same pattern (text-mode write by a helper script, binary read + split /\n/) elsewhere in t/ and fix it the same way. Prove the fix red-before/green-after on Linux by having the helper write \r\n explicitly in a new or extended test, or by an equivalent demonstration. Full suite green. The hub re-runs the Windows smoke.
+
+ad22abf CRLF fix in t/17 (3 report reads; helpers now write CRLF explicitly, red before / green after on Linux). a32f06a Coordinator additions: symlink/link eval-guarded in t/17,19,22 (red under a die-on-symlink preload, skip after); t/19 inode assertion skipped when inode is 0; t/36 accepts 1e+020. Exponent finding: NOT a lib bug - _float_bytes builds the MAC/wire form from sprintf('%.*g') and _expand_exponent parses the exponent with \d+ and numifies it, so 1e+020 expands to the same 100000000000000000000 (checked). Only the test's own expectation of perl's print of a bare NV was affected. Cpanel's JSON rendering of a bare NV may write 1e+020 on msvcrt; valid JSON, same double. Full suite offline: 96 files, 1550 tests PASS. Windows 3-digit exponent itself cannot be simulated on Linux.
