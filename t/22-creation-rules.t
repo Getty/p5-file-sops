@@ -55,8 +55,11 @@ sub config_above {
 }
 my $stray_config = config_above();
 
+# Built with catdir so the root is spelled the way the lib prints a config path
+# it found (C:\...\case-1\.sops.yaml on MSWin32); "$dir/case-1" mixes separators
+# there and no \Q$root\E below would match. Identical on every other platform.
 sub scratch {
-    my $sub = "$dir/case-" . ++$serial;
+    my $sub = File::Spec->catdir($dir, 'case-' . ++$serial);
     make_path($sub) or die "mkdir $sub: $!";
     return $sub;
 }
