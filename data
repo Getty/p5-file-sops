@@ -1,0 +1,31 @@
+---
+class: standard
+completed: 2026-12-04T20:48:42Z
+created: 2026-12-04T20:30:44Z
+id: 222
+priority: high
+started: 2026-12-04T20:48:42Z
+status: done
+tags:
+- tests
+- windows
+- smoke
+title: 't/95 runs a multi-line -e program in its child: Windows cuts it'
+updated: 2026-12-04T20:48:42Z
+---
+
+Pre-release smoke on Windows (Strawberry 5.42, machoke): t/95-a-perl-with-4-byte-integers-is-refused.t fails 1 of 13:
+
+    Failed test 'File::SOPS does not load on a perl with 4-byte integers'
+    at t/95-a-perl-with-4-byte-integers-is-refused.t line 45.
+           got: '0'
+      expected: anything else
+
+`child()` runs `$^X -Ilib -e $FAKE.$code`. $FAKE is a multi-line program that contains `"`. On Windows, a list form of open/system/exec joins its arguments into one command line, and cmd/the C runtime cut such an argument at the quote or the newline. The child therefore runs something other than the program text, and exits 0. This is the same class of break that was fixed in p5-mcp-run and langertha-knarr this round.
+
+Done when:
+- t/95 writes the child's program to a temp file and runs `$^X -Ilib FILE ARGS`. No program text goes on a command line, and the `qx{...}` calls get the same treatment where they carry anything beyond plain paths. Check the other test files for `-e` with multi-line or quoted program text and change those too.
+- The suite passes on Linux. The hub reruns the Windows smoke (bin/smoke --remote machoke).
+- No Changes line needed if only tests change and the previous {{$NEXT}} entry already says the tests pass on Windows. Otherwise add one line for users, with no card number.
+
+Commit 36d1cb7 on ct-1204h. Linux: prove -lr t/ 97 files, 1564 tests, PASS. Not red on Linux (old -e form works there). Also fixed t/60, t/65 (quoted -e editor). qx{} in t/95 carry plain paths only.
