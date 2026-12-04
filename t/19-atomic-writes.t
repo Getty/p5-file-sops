@@ -350,7 +350,33 @@ subtest 'an output that is not a regular file is written through' => sub {
     };
     ok($ok, "encrypt_file accepts $null as its output")
         or diag("died: $@");
-    ok(-c $null, "and $null is still a character device");
+    SKIP: {
+        skip "stat does not report $null as a character device on this perl", 1
+            unless -c $null;
+        ok(-c $null, "and $null is still a character device");
+    }
+    is_deeply([glob('.nul.sops-*')], [], 'and no temp file is left in the working directory');
+};
+
+subtest 'the null device is recognised by name when stat cannot see it' => sub {
+    # A perl whose stat does not know the device (Windows before 5.38) must
+    # still write through. Blind the stat check and show the name is enough.
+    my $in   = plaintext_file("a: b\n");
+    my $null = File::Spec->devnull;
+
+    no warnings 'redefine';
+    local *File::SOPS::_exists_not_regular = sub { 0 };
+
+    my $ok = eval {
+        File::SOPS->encrypt_file(input => $in, output => $null,
+                                 recipients => [$public]);
+    };
+    ok($ok, "encrypt_file writes through to $null with stat blind") or diag("died: $@");
+    is_deeply([glob('.*.sops-*')], [], 'and leaves no temp file behind');
+
+    ok(File::SOPS::_is_null_device($null), 'devnull is recognised');
+    ok(!File::SOPS::_is_null_device('nullable'), 'a similar name is not');
+    ok(!File::SOPS::_is_null_device('dir/nul'), 'nor a nul inside a directory');
 };
 
 ###############################################################################

@@ -3277,7 +3277,8 @@ sub _replace_file {
     croak "Could not open in-place file for writing: $target: permission denied"
         if -f $target && !-w $target;
 
-    return _write_through($target, $content) if -e $target && !-f $target;
+    return _write_through($target, $content)
+        if _exists_not_regular($target) || _is_null_device($target);
 
     # The mode to end up with: the one the file already has, or -- when there
     # is no file yet -- the one open '>' would have given it. File::Temp
@@ -3329,6 +3330,28 @@ sub _replace_file {
     }
 
     return 1;
+}
+
+# Whether stat says $path exists and is not a regular file. A seam of its own
+# so a test can make stat blind, as it is on Windows perls before 5.38.
+sub _exists_not_regular {
+    my ($path) = @_;
+    return -e $path && !-f $path;
+}
+
+# The null device by name, for perls whose stat cannot see it: the stat
+# emulation of older Windows perls reports `nul` as nothing at all, so the
+# `exists and not a regular file` test misses it and the write would go to a
+# temp file that cannot be renamed over the device. Recognises
+# File::Spec->devnull and /dev/null everywhere; on MSWin32 also `nul` in any
+# case, with a trailing colon, and the \\.\nul form.
+sub _is_null_device {
+    my ($path) = @_;
+    return 0 unless defined $path && length $path;
+
+    return 1 if $path eq File::Spec->devnull || $path eq '/dev/null';
+    return 1 if $^O eq 'MSWin32' && $path =~ m{\A(?:[\\/]{2}[.?][\\/])?nul:?\z}i;
+    return 0;
 }
 
 # The one target temp-file-and-rename cannot serve: something that exists and
