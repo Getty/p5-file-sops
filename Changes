@@ -22,6 +22,9 @@ Revision history for File-SOPS
   - YAML::XS 0.89 and YAML::PP 0.021 are now the declared minimums; older
     XS versions wrote a boolean as 1 instead of true on perl 5.36 and
     newer.
+  - An output that exists and is not a regular file, such as the null
+    device nul on Windows, is written through without a read-only check
+    from its mode bits; whether it can be written is left to opening it.
   - A directory passed as a file argument is refused with a "Cannot open"
     message naming the path, instead of failing later with "content
     required" or "encrypted required".

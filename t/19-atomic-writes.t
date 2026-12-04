@@ -2,7 +2,9 @@
 use strict;
 use warnings;
 use Test::More;
+use File::Spec;
 use File::Temp qw(tempdir);
+use POSIX ();
 use File::Slurper qw(read_binary write_binary);
 use YAML::XS qw(Load);
 
@@ -330,15 +332,21 @@ subtest 'an output that is not a regular file is written through' => sub {
     # over one would replace the device with an ordinary file. `sops --output
     # /dev/stdout` works, so this has to as well -- and the temp file could not
     # be created in /dev anyway.
-    my $in = plaintext_file("a: b\n");
+    #
+    # The null device is File::Spec->devnull: `nul` on MSWin32, where perl maps
+    # /dev/null to NUL when it opens a file but not when it stat()s one, so
+    # -e '/dev/null' is false there and the name would reach the temp-file
+    # path instead.
+    my $in   = plaintext_file("a: b\n");
+    my $null = File::Spec->devnull;
 
     my $ok = eval {
-        File::SOPS->encrypt_file(input => $in, output => '/dev/null',
+        File::SOPS->encrypt_file(input => $in, output => $null,
                                  recipients => [$public]);
     };
-    ok($ok, 'encrypt_file accepts /dev/null as its output')
+    ok($ok, "encrypt_file accepts $null as its output")
         or diag("died: $@");
-    ok(-c '/dev/null', 'and /dev/null is still a character device');
+    ok(-c $null, "and $null is still a character device");
 };
 
 ###############################################################################
@@ -533,6 +541,38 @@ subtest 'a writable target still works (the check is not a false positive)' => s
         is(sprintf('%04o', (stat $file)[2] & 07777), '0644',
             'and keeps its mode');
     }
+};
+
+# The refusal above is about regular files: that is what sops was measured on,
+# and what chmod 0444 guards. Whether a device or a fifo can be written is for
+# opening it to say, not for its mode bits -- on MSWin32 win32_stat gives the
+# null device `nul` the character-device type and no permission bits at all,
+# and perl's -w there answers from those bits alone, so a mode check refused a
+# `nul` that opens for writing without complaint.
+#
+# A fifo with mode 0444 is that shape on a POSIX system: the mode bits say no.
+# Here open says no as well, so the claim this can check is WHO said it -- the
+# write has to be attempted, and the error has to be the open's own.
+subtest 'a target that is not a regular file is not refused by its mode bits' => sub {
+    plan skip_all => 'MSWin32 has no fifos' if $^O eq 'MSWin32';
+    plan skip_all => 'this process can write to a chmod 0444 file (root or CAP_DAC_OVERRIDE): '
+                   . 'opening the fifo would succeed and wait for a reader'
+        unless readonly_is_enforced();
+
+    my $fifo = scratch() . '/out.fifo';
+    POSIX::mkfifo($fifo, 0600) or plan skip_all => "mkfifo unavailable: $!";
+    chmod 0444, $fifo or die "chmod $fifo: $!";
+    my $in = plaintext_file("a: b\n");
+
+    my $err = error_from(sub {
+        File::SOPS->encrypt_file(input => $in, output => $fifo,
+                                 recipients => [$public]);
+    });
+    like($err, qr/^Cannot open output file '\Q$fifo\E'/,
+        'the write is attempted, and the error is the one opening it gave')
+        or diag('a mode-bit refusal of a non-regular target is what refused '
+              . '`nul` on MSWin32');
+    ok(-p $fifo, 'and the fifo is still a fifo');
 };
 
 done_testing;

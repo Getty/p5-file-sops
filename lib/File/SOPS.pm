@@ -670,7 +670,10 @@ A target that exists and is B<not a regular file> -- C</dev/stdout>,
 C</dev/null>, a fifo -- is written through directly instead. There is nothing
 there to protect, and renaming over it would replace the device itself with an
 ordinary file. C<sops --output /dev/stdout> works, and so does passing that as
-C<output> here.
+C<output> here. Whether such a target can be written is left to opening it:
+the read-only refusal above is for regular files, because a device's mode bits
+are no guide -- on Windows the null device C<nul> reports none and is
+writable all the same.
 
 =head3 Every YAML file starts with C<--->, where sops writes none
 
@@ -3266,8 +3269,13 @@ sub _replace_file {
     # the old open '>' would have failed on the chmod for free. Match sops
     # and refuse here, before any work -- a different inode is no
     # consolation when the file was deliberately read-only.
+    #
+    # Regular files only. Whether a device or a fifo can be written is for
+    # _write_through's open to say, not for its mode bits: on MSWin32 stat
+    # gives the null device `nul` no permission bits at all and -w answers
+    # from the bits alone there, so this check refused a writable `nul`.
     croak "Could not open in-place file for writing: $target: permission denied"
-        if -e $target && !-w $target;
+        if -f $target && !-w $target;
 
     return _write_through($target, $content) if -e $target && !-f $target;
 
