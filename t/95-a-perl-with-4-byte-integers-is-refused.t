@@ -3,6 +3,7 @@ use strict;
 use warnings;
 use lib 't/lib';
 use NeedInt64;
+use PerlScript qw(perl_script);
 use Test::More;
 use Config;
 use File::Spec;
@@ -33,7 +34,7 @@ PERL
 
 sub child {
   my ( $code, @arg ) = @_;
-  open my $fh, '-|', $^X, '-Ilib', '-e', $FAKE.$code, @arg
+  open my $fh, '-|', $^X, '-Ilib', perl_script($FAKE.$code), @arg
     or die "cannot run $^X: $!";
   my $out = do { local $/; <$fh> };
   close $fh;

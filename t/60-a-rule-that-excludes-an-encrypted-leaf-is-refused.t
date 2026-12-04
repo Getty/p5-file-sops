@@ -3,6 +3,7 @@ use strict;
 use warnings;
 use lib 't/lib';
 use NeedInt64;
+use PerlScript qw(perl_script);
 use utf8;
 use Test::More;
 use Test::Fatal;
@@ -125,9 +126,9 @@ subtest 'edit refuses the same document without opening the editor' => sub {
         File::SOPS->edit(
             file       => $file,
             identities => [ $SECRET ],
-            editor     => [ $^X, '-e',
+            editor     => [ $^X, perl_script(
                 'open my $f, ">", $ENV{FILE_SOPS_TEST_MARKER} or die; '
-              . 'print {$f} "ran"; close $f' ],
+              . 'print {$f} "ran"; close $f' ) ],
         );
     };
 

@@ -3,6 +3,7 @@ use strict;
 use warnings;
 use lib 't/lib';
 use NeedInt64;
+use PerlScript qw(perl_script);
 use Test::More;
 use File::Temp qw(tempdir);
 
@@ -252,7 +253,7 @@ for my $format (qw(yaml json)) {
 sub _in_a_fresh_perl {
     my ($code, @args) = @_;
     my @inc = map { "-I$_" } grep { !ref } @INC;
-    open my $p, '-|', $^X, @inc, '-e', $code, @args
+    open my $p, '-|', $^X, @inc, perl_script($code), @args
         or die "cannot fork a perl: $!";
     my $out = do { local $/; <$p> };
     close $p;

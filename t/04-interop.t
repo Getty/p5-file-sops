@@ -3,6 +3,7 @@ use strict;
 use warnings;
 use lib 't/lib';
 use NeedInt64;
+use PerlScript qw(perl_script);
 use utf8;
 use Test::More;
 use File::Temp qw(tempfile tempdir);
@@ -1653,7 +1654,7 @@ subtest 'JSON floats from a JSON::XS process, both directions' => sub {
     my $in_a_json_xs_perl = sub {
         my ($code, @args) = @_;
         my @inc = map { "-I$_" } grep { !ref } @INC;
-        open my $p, '-|', $^X, @inc, '-MJSON::XS', '-e', $code, @args
+        open my $p, '-|', $^X, @inc, '-MJSON::XS', perl_script($code), @args
             or die "cannot fork a perl: $!";
         my $out = do { local $/; <$p> };
         close $p;
