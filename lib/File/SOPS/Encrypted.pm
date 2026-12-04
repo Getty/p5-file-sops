@@ -4,6 +4,17 @@ our $VERSION = '0.006';
 use Moo;
 use B ();
 use Carp qw(croak);
+# The type ladder, the int64 refusals and the digest input all take a perl
+# integer to be as wide as sops's int64 (docs/adr/0075). On a perl with a
+# 4-byte IV an integer wider than 32 bits is an NV by the time any parser has
+# returned it, and a double stays a double: it would be written as the float
+# sops never wrote. Refuse to load rather than write such a document.
+BEGIN {
+  require Config;
+  croak 'File::SOPS needs a perl with 64-bit integers (ivsize 8); this perl has ivsize '
+    .$Config::Config{ivsize}.", so an integer wider than 32 bits would be written as a double"
+    unless $Config::Config{ivsize} >= 8;
+}
 use Scalar::Util qw(blessed dualvar);
 use MIME::Base64 qw(encode_base64 decode_base64);
 use Crypt::AuthEnc::GCM qw(gcm_encrypt_authenticate gcm_decrypt_verify);

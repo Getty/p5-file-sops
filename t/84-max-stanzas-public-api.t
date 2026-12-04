@@ -1,6 +1,8 @@
 #!/usr/bin/env perl
 use strict;
 use warnings;
+use lib 't/lib';
+use NeedInt64;
 use Test::More;
 use File::Temp qw(tempdir);
 use YAML::XS qw(Load Dump);

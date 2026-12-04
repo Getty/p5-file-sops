@@ -1,6 +1,11 @@
 Revision history for File-SOPS
 
 {{$NEXT}}
+  - A perl whose integers are 4 bytes wide (ivsize 4) is refused instead of
+    writing an integer such as 9223372036854775807 as the double
+    9223372036854776000: Makefile.PL reports "OS unsupported" and exits 0
+    (CPAN Testers: NA), and loading the library there croaks. Perls with 8-byte
+    integers behave as before, whatever their NV.
   - An output of /dev/null, or `nul` on Windows, is written through on every
     perl, including those whose stat does not report the null device (Windows
     before 5.38): no exception and no stray temp file.

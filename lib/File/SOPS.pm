@@ -137,6 +137,17 @@ L</creation_rules_for> a rule naming them
 
 =back
 
+=head2 Perl with 64-bit integers
+
+SOPS types an integer as Go's C<int64>, and so does this distribution: it
+needs a perl whose integers are 64 bits wide (C<$Config{ivsize}> is 8). On a
+perl with a 4-byte IV an integer wider than 32 bits reaches this code as a double,
+which cannot be told from a float literal, and would be written as the float
+sops never wrote. C<Makefile.PL> therefore stops with C<OS unsupported> on
+such a perl, and loading the modules there croaks instead of writing a
+different document. Perls with a wider NV (C<uselongdouble>, C<usequadmath>)
+are fine.
+
 =head2 How SOPS Works
 
 =over 4
