@@ -1,0 +1,35 @@
+---
+class: standard
+completed: 2026-12-04T17:22:40Z
+created: 2026-12-04T15:27:47Z
+id: 221
+priority: high
+started: 2026-12-04T17:22:40Z
+status: done
+tags:
+- cpantesters
+- bug
+- 32bit
+title: On a perl with 4-byte IVs integers beyond its range turn into doubles and tests
+  fail
+updated: 2026-12-04T17:22:40Z
+---
+
+Pre-release smoke with a perl whose IV is 4 bytes (5.40 built on i386 without 64-bit integers, ivsize=4; like CPAN smokers reporting `i686-linux-thread-multi`): 6 files fail. t/10-integer-range.t already skips there ("needs a 64-bit-integer Perl (ivsize=4)"); the others do not know it.
+
+    t/37-json-int64-uint64-window-becomes-float.t: 'int64max itself stays int' got 'float'; 'and is a bare IV' got 'NP'; integer_fits_int64 boundaries; '[v] YAML::XS still hands back a bare UV' got 'float'; the int64 refusals do not fire.
+    t/36-json-wide-integer-becomes-float.t: 'int64_max: raw SvFLAGS unchanged by the walk' (flags differ).
+    t/39-yaml-overflow-literal-becomes-a-string.t: '[9223372036854775807] stays int' got 'float'; 'with its own digest input' got '9223372036854776000', expected '9223372036854775807'.
+    t/55-weakly-decoded-metadata-fields.t: 'an integer past int64 is still refused' (both slots); "0x8000000000000000", "9223372036854775808", "-9223372036854775809" are not refused as sops refuses them; 'shamir_threshold decodes exactly what sops decodes'.
+    t/12-diagnostics.t line 292/312: 'an unwritable value is reported at its path' and 'a non-ASCII path is reported as characters': the message is empty.
+    t/54-an-encrypted-non-finite-float-is-written.t and t/87-float-is-a-double-whatever-the-nv-is.t: red as well (see the log the hub names in the brief).
+
+The worrying part is not the tests: on such a perl 9223372036854775807 becomes the double 9223372036854776000 and is written as that, so the output silently differs from what sops writes, where on a 64-bit perl the library either keeps the integer exact or refuses it.
+
+Done: on a perl with ivsize 4 the library never writes an integer it cannot hold exactly. Either it refuses such a value with the same kind of message the int64 refusal gives (naming the field), so everything that fits stays byte-identical to sops and the rest is refused, or the distribution states it needs a 64-bit-integer perl and refuses to install elsewhere (Makefile.PL prints "OS unsupported: ..." and exits 0, which CPAN Testers grade NA). Start with what the code needs: how deep the int64 handling goes (the ADRs on integers, integer_fits_int64, the UV window) decides which way is honest; note the decision and why on the card. Then the suite passes or skips with a reason on ivsize 4, and stays green on 64-bit, long-double and quadmath perls. The hub reruns `bin/smoke --perl 32int,ld,quadmath p5-file-sops`; you can run the same (it builds the image on first use). Changes line for users.
+
+Decision: (B), require a perl with 64-bit integers (ivsize 8). Why: on ivsize 4 the parser has already turned any integer past 2**31 into an NV, indistinguishable from a float literal of the same value, and the whole int64 machinery (integer_fits_int64, UV window ADR 0021/0069, JSON integer walk, shamir_threshold decode) assumes an IV as wide as int64. (A) would refuse every integral NV past 2**31 including legitimate floats, or guess silently. Implemented: Makefile.PL check via dist.ini Run::AfterBuild (OS unsupported, exit 0), load-time croak in Encrypted.pm, t/lib/NeedInt64.pm skip in every test file, t/95 regression, ADR 0075.
+
+Done: (B) ivsize<8 refused (Makefile.PL OS unsupported exit 0 via dist.ini hook; load-time croak in Encrypted.pm; NeedInt64 skip in all t files; t/95 + ADR 0075). Verified: real ivsize-4 perl 5.40.5 old lib 7 files red as in the smoke log, new lib Makefile.PL NA and suite all skipped; 64-bit with sops 3.13.3 1563 tests pass; longdouble and quadmath 1345 pass (no sops binary there).
+
+Commit e9e3f0c
