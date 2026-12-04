@@ -263,7 +263,8 @@ subtest 'edit gives the editor a 0600 file in a 0700 directory, and removes it' 
     my $ed = editor('report', <<"PERL");
 my \$dirname = \$file; \$dirname =~ s{[/\\\\][^/\\\\]+\$}{};
 open my \$r, '>', '$report' or die \$!;
-printf \$r "%s\\n%04o\\n%04o\\n%s\\n", \$file,
+binmode \$r;
+printf \$r "%s\\r\\n%04o\\r\\n%04o\\r\\n%s\\r\\n", \$file,
     (stat \$file)[2] & 07777, (stat \$dirname)[2] & 07777, \$dirname;
 close \$r;
 open my \$out, '>>', \$file or die \$!;
@@ -273,7 +274,7 @@ PERL
 
     File::SOPS->edit(file => $file, identities => [$secret], editor => $ed);
 
-    my ($path, $file_mode, $dir_mode, $dirname) = split /\n/, read_binary($report);
+    my ($path, $file_mode, $dir_mode, $dirname) = split /\r?\n/, read_binary($report);
     SKIP: {
         skip 'Unix permission bits do not exist on MSWin32', 2
             if $^O eq 'MSWin32';
@@ -515,7 +516,8 @@ subtest 'edit removes the plaintext even when the editor fails' => sub {
     my $ed = editor('fail-report', <<"PERL");
 my \$dirname = \$file; \$dirname =~ s{/[^/]+\$}{};
 open my \$r, '>', '$report' or die \$!;
-print \$r "\$file\\n\$dirname\\n";
+binmode \$r;
+print \$r "\$file\\r\\n\$dirname\\r\\n";
 close \$r;
 exit 1;
 PERL
@@ -524,7 +526,7 @@ PERL
         File::SOPS->edit(file => $file, identities => [$secret], editor => $ed)
     });
 
-    my ($path, $dirname) = split /\n/, read_binary($report);
+    my ($path, $dirname) = split /\r?\n/, read_binary($report);
     ok(!-e $path,    'the decrypted copy did not survive the failure');
     ok(!-d $dirname, 'and neither did its directory');
 };
@@ -546,7 +548,8 @@ subtest 'edit removes the plaintext when the process is signalled' => sub {
     my $ed = editor('signal', <<"PERL");
 my \$dirname = \$file; \$dirname =~ s{/[^/]+\$}{};
 open my \$r, '>', '$report' or die \$!;
-print \$r "\$dirname\\n";
+binmode \$r;
+print \$r "\$dirname\\r\\n";
 close \$r;
 kill 'TERM', getppid();
 PERL
@@ -570,7 +573,7 @@ PERL
     is($status & 127, 15, 'the process died of the signal it was sent')
         or diag("wait status $status");
 
-    my ($dirname) = split /\n/, read_binary($report);
+    my ($dirname) = split /\r?\n/, read_binary($report);
     ok(!-d $dirname, 'and the decrypted copy did not outlive it')
         or diag("$dirname still exists");
 };
