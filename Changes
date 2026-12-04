@@ -9,6 +9,8 @@ Revision history for File-SOPS
   - An output of /dev/null, or `nul` on Windows, is written through on every
     perl, including those whose stat does not report the null device (Windows
     before 5.38): no exception and no stray temp file.
+  - The tests pass on Windows: test children run from a program file, not
+    from -e text that the command line cuts at a quote or a newline.
   - The distribution requires perl 5.022.
   - A finite YAML number at the double limit (1.7976931348623157e308) stays
     a number on perl before 5.30, as it does later.
