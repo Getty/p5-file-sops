@@ -257,7 +257,7 @@ subtest 'a symlink is matched by its own path, not the target' => sub {
         'real/s.yaml' => "k: v\n",
     );
     make_path("$root/link");
-    symlink('../real/s.yaml', "$root/link/s.yaml")
+    eval { symlink('../real/s.yaml', "$root/link/s.yaml") }
         or plan skip_all => "symlinks unavailable here: $!";
 
     is(rules_for(file => "$root/link/s.yaml")->{encrypted_suffix}, '_LINK',

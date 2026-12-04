@@ -295,12 +295,16 @@ subtest 'the file comes back with a new inode, so hard links keep the old conten
     my $sub  = scratch();
     my $file = plaintext_file("db:\n  password: secret123\n", dir => $sub);
     my $link = "$sub/hard-link.yaml";
-    link $file, $link or plan skip_all => "hard links unavailable: $!";
+    eval { link $file, $link } or plan skip_all => "hard links unavailable: $!";
 
     my $inode_before = (stat $file)[1];
     File::SOPS->encrypt_file(input => $file, recipients => [$public]);
 
-    isnt((stat $file)[1], $inode_before, 'the encrypted file is a new inode');
+    SKIP: {
+        skip 'stat() reports no inode number here (0), identity cannot be compared', 1
+            unless $inode_before;
+        isnt((stat $file)[1], $inode_before, 'the encrypted file is a new inode');
+    }
     is(read_binary($link), "db:\n  password: secret123\n",
         'and the hard link still holds the PLAINTEXT')
         or diag('sops keeps the inode here, so its hard links follow along');
@@ -311,7 +315,7 @@ subtest 'a symlink is resolved rather than replaced' => sub {
     my $real = encrypted_file(data => { secret => 'shh' }, dir => $sub,
                               name => 'real.yaml');
     my $link = "$sub/link.yaml";
-    symlink 'real.yaml', $link or plan skip_all => "symlinks unavailable: $!";
+    eval { symlink 'real.yaml', $link } or plan skip_all => "symlinks unavailable: $!";
 
     File::SOPS->rotate(file => $link, identities => [$secret]);
 

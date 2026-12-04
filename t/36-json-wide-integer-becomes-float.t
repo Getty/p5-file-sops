@@ -91,7 +91,7 @@ my $WIDE_NV = $Config{nvsize} > 8;
 sub _is_wide_nv_1e20 {
     my ($v, $name) = @_;
     ok(defined $v && !ref $v && $v == 1e20
-        && ("$v" eq $WIDE || "$v" eq '1e+20'),
+        && ("$v" eq $WIDE || "$v" =~ /\A1e\+0?20\z/),
         $name);
 }
 my $HUGE_ZEROS = '1' . ('0' x 400);             # overflows a double -> +Inf
@@ -216,7 +216,8 @@ subtest 'decrypt: the encrypted slot comes back the bare NV every decrypted floa
             "nvsize $Config{nvsize}: numerically 1e20 (a wide NV prints every digit, so no exponent form)");
     }
     else {
-        is("$data->{big_secret}", '1e+20',
+        # msvcrt perls (older Strawberry) print three exponent digits, 1e+020
+        like("$data->{big_secret}", qr/\A1e\+0?20\z/,
             'stringifying gives the exponent form, NOT the document digits');
     }
 };
@@ -243,7 +244,7 @@ subtest 'decrypt_file: the plaintext document carries the number bare, not quote
         'and specifically not quoted, which is what the pre-0.003 code wrote');
     # nvsize 8: Cpanel renders the bare NV as 1e+20. A wider NV is rendered
     # with every digit (or routed to the carrier, which writes the digits).
-    my $secret_re = $WIDE_NV ? qr/(?:1e\+20|\Q$WIDE\E)/ : qr/1e\+20/;
+    my $secret_re = $WIDE_NV ? qr/(?:1e\+0?20|\Q$WIDE\E)/ : qr/1e\+0?20/;
     like($written, qr/"big_secret"\s*:\s*$secret_re\b/,
         'the encrypted slot writes the bare NV it decrypted to');
 };

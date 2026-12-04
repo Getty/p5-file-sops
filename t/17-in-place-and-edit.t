@@ -185,7 +185,7 @@ subtest 'encrypt_in_place follows a symlink instead of replacing it' => sub {
     my $sub  = scratch();
     my $real = plaintext_file("a: b\n", dir => $sub, name => 'real.yaml');
     my $link = "$sub/link.yaml";
-    symlink 'real.yaml', $link or plan skip_all => "symlinks unavailable: $!";
+    eval { symlink 'real.yaml', $link } or plan skip_all => "symlinks unavailable: $!";
 
     File::SOPS->encrypt_in_place(file => $link, recipients => [$public]);
 
