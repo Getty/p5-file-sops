@@ -1,0 +1,31 @@
+---
+claimed_at: 2026-12-04T14:59:31Z
+claimed_by: ct-1204c
+class: standard
+completed: 2026-12-04T14:59:31Z
+created: 2026-12-04T14:22:58Z
+id: 220
+priority: high
+started: 2026-12-04T14:59:31Z
+status: done
+tags:
+- test
+- windows
+- cpantesters
+- bug
+title: Write through to the null device on perls whose stat cannot see it (Windows
+  5.22)
+updated: 2026-12-04T14:59:31Z
+---
+
+Windows pre-release smoke (Strawberry perl 5.22.3, MSWin32-x64): t/19-atomic-writes.t, subtest 'an output that is not a regular file is written through', fails. On perl 5.42.3 the same file passes.
+
+    #   Failed test 'encrypt_file accepts nul as its output'
+    # died: Cannot replace 'nul' with '.nul.sops-5hu9RaIY': Permission denied at t/19-atomic-writes.t line 348.
+    #   Failed test 'and nul is still a character device'
+
+So on 5.22 _replace_file does not see the null device as "exists and not a regular file" and takes the temp-file path: it creates .nul.sops-XXXX in the current directory and then tries to rename it over `nul`. The stat emulation of older Windows perls does not report `nul` as a character device (5.38 and later have the rewritten win32 stat). A user who passes output => File::Spec->devnull, or `nul`, gets an exception and a stray temp file on those perls.
+
+Done: encrypt_file, decrypt_file, rotate and the in-place methods write through to the null device on every perl, whatever stat says about it: recognise File::Spec->devnull by name (on MSWin32 `nul` case-insensitively, also with a trailing colon or a path like `\\.\nul` if cheap) next to the existing `-e && !-f` check. No temp file is left behind. t/19 shows it: the subtest no longer needs `-c $null` to be true to pass on a perl whose stat cannot see the device (keep the -c assertion where stat does answer, skip it with a reason where it does not), and it checks that no `.nul.sops-*` file is left in the working directory. Prove the name check on Linux too, e.g. by making the device check fail for the null device (a local override of the helper you add) and showing the write still goes through. Changes line for users. Full suite green. The hub re-runs the Windows smoke on 5.22 and 5.42.
+
+Done in 93267e3 on ct-1204c: name check _is_null_device next to stat check (_exists_not_regular seam); t/19 extended, red against old lib, suite 1551 tests green on Linux.
